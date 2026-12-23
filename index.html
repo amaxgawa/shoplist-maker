@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쇼핑리스트 메이커</title>
+<meta name="description" content="상품 사진과 목록을 넣으면 한 장짜리 쇼핑리스트 이미지를 만들어 줘요. 모든 처리는 브라우저 안에서만 해요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.panel label.btn{display:inline-flex;margin:0;color:#3b3340;font-size:14px;cursor:pointer}
+body{margin:0;background:#f6f1f4;color:#3b3340;font-family:'Gowun Dodum','Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #eadfe6;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.top h1{font-family:Jua,sans-serif;font-weight:400;font-size:26px;margin:0;color:#4a9fcf}
+.privacy{margin:0;font-size:13px;color:#8a7f8f;flex:1;min-width:220px}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.btn,.actions button,.panel button,.add,.modal button{border:1px solid #dccfd8;background:#fff;border-radius:10px;padding:7px 12px;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.btn:hover,.actions button:hover,.add:hover{background:#fbf5f8}
+.primary{background:#4a9fcf!important;border-color:#4a9fcf!important;color:#fff!important}
+main{display:grid;grid-template-columns:minmax(380px,520px) 1fr;gap:20px;padding:20px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:1fr}.preview{position:static!important}}
+.editor{display:flex;flex-direction:column;gap:14px}
+.panel{background:#fff;border:1px solid #eadfe6;border-radius:14px;padding:12px 14px}
+.panel summary{font-family:Jua,sans-serif;font-size:18px;cursor:pointer}
+.panel[open] summary{margin-bottom:10px}
+.panel label{display:block;font-size:13px;color:#6b6170;margin-bottom:8px}
+.panel label input:not([type=checkbox]),.panel label textarea,.panel label select{display:block;width:100%;margin-top:3px}
+input,textarea,select{border:1px solid #dccfd8;border-radius:8px;padding:6px 8px;background:#fff;min-width:0}
+input:focus,textarea:focus,select:focus{outline:2px solid #bfe0f2;border-color:#4a9fcf}
+textarea{resize:vertical}
+.row3{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.row3 label{margin:0}
+.chk{display:flex!important;align-items:center;gap:6px;font-size:14px!important;color:#3b3340!important}
+.swrow{display:flex;align-items:center;gap:6px;font-size:13px;color:#6b6170;margin:6px 0}
+.swrow b{font-weight:400;width:56px}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #dccfd8;padding:0}
+.sw.on{box-shadow:0 0 0 2px #3b3340}
+.help{font-size:12.5px;color:#8a7f8f;line-height:1.6;margin:6px 0 8px}
+.help code{background:#f6f1f4;border-radius:4px;padding:1px 4px}
+.grp{background:#fff;border:1px solid #eadfe6;border-left:6px solid var(--gc);border-radius:14px;padding:12px}
+.grp-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.gname{flex:1;min-width:140px;font-family:Jua,sans-serif;font-size:18px}
+.swatches{display:flex;gap:4px;align-items:center}
+.swatches .sw{width:20px;height:20px}
+.swatches input[type=color]{width:26px;height:24px;padding:0;border:none;background:none}
+.ctl,.ictl{display:flex;gap:3px}
+.ctl button,.ictl button{border:1px solid #e3d8df;background:#fff;border-radius:7px;width:28px;height:28px;padding:0;font-size:13px}
+.ctl button:disabled,.ictl button:disabled{opacity:.35;cursor:default}
+.items{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:72px 1fr auto;gap:8px;align-items:start;padding:8px;border:1px solid #efe6ec;border-radius:12px;background:#fdfafc}
+.it.sel{border-color:#4a9fcf;box-shadow:0 0 0 2px #d4eaf6}
+.thumb{width:72px;height:72px;border:1.5px dashed #d6c8d2;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#a39aa8;cursor:pointer;background:#fff;overflow:hidden;text-align:center;line-height:1.3}
+.thumb.has{border-style:solid;border-color:#eadfe6}
+.thumb.drag{border-color:#4a9fcf;background:#eef7fc}
+.thumb canvas{width:100%;height:100%}
+.fields{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fields .row{display:flex;gap:5px}
+.fields input{flex:1;padding:5px 7px;font-size:14px}
+.fields input[data-f=name]{font-weight:700}
+.w-price{flex:0 0 96px!important}.w-badge{flex:0 0 92px!important}.w-qty{flex:0 0 52px!important}
+.ictl{flex-direction:column}
+.add{justify-content:center;border-style:dashed!important;color:#6b6170}
+.add.small{margin-top:8px;width:100%;padding:5px}
+.preview{position:sticky;top:76px;background:#fff;border:1px solid #eadfe6;border-radius:14px;padding:12px;max-height:calc(100vh - 96px);overflow:auto}
+.pv-head{font-family:Jua,sans-serif;font-size:17px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+.pv-head small{font-family:'Gowun Dodum',sans-serif;font-size:12.5px;color:#8a7f8f}
+#pv{width:100%;height:auto;display:block;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.modal{position:fixed;inset:0;background:rgba(40,30,40,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.modal-box{background:#fff;border-radius:16px;padding:16px;max-width:min(96vw,1040px);max-height:96vh;overflow:auto}
+.modal-head{font-family:Jua,sans-serif;font-size:20px;margin-bottom:10px}
+.modal-head small{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:#8a7f8f;margin-left:8px}
+#cropCv{display:block;max-width:100%;touch-action:none;cursor:crosshair;border-radius:6px;background:#eee}
+.modal-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.modal-actions .sp{flex:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#3b3340;color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>🛍️ 쇼핑리스트 메이커</h1>
+  <p class="privacy">🔒 사진과 목록은 이 브라우저 안에서만 처리돼요. 서버로 보내지 않아요. (글꼴만 Google Fonts에서 불러와요)</p>
+  <div class="actions">
+    <button id="btnPng" class="primary">⬇ PNG로 저장</button>
+    <button id="btnCopy">이미지 복사</button>
+    <button id="btnExport">작업 파일 저장</button>
+    <label class="btn">작업 파일 열기<input type="file" id="fileImport" accept=".json,application/json" hidden></label>
+    <button id="btnSample">예시 보기</button>
+    <button id="btnReset">새로 만들기</button>
+  </div>
+</header>
+
+<main>
+  <section class="editor">
+    <details class="panel" open>
+      <summary>기본 설정</summary>
+      <label>제목<input data-s="title" placeholder="예: 팝업스토어 쇼핑리스트"></label>
+      <label>부제 (제목 아래 작은 글씨)<input data-s="subtitle" placeholder="예: 1차 1차 상품 · 2차 2차 상품"></label>
+      <label>오른쪽 위 글씨 (장소·날짜 등, 줄바꿈 가능)<textarea data-s="right" rows="2" placeholder="예: 성수 팝업스토어&#10;12/20 ~ 1/10"></textarea></label>
+      <div class="row3">
+        <label>한 줄 상품 수 <select data-s="cols"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label class="chk"><input type="checkbox" data-s="pack"> 작은 그룹은 나란히</label>
+        <label class="chk"><input type="checkbox" data-s="showCount"> 그룹별 개수 표시</label>
+      </div>
+      <div class="swrow"><b>배경색</b><span id="swBg"></span></div>
+      <div class="swrow"><b>제목 색</b><span id="swAccent"></span></div>
+    </details>
+
+    <details class="panel" id="bulkPanel">
+      <summary>목록 한 번에 입력</summary>
+      <div class="help">
+        한 줄에 상품 하나씩, <code>|</code> 로 칸을 나눠요. 엑셀에서 복사한 표도 돼요.<br>
+        <code>상품명 | 세부 | 가격 | 배지 | 수량 | 메모</code><br>
+        <code># 이름</code> 줄은 그룹이에요 (받는 사람이나 종류). 뒤 칸은 비워도 돼요.<br>
+        목록을 반영해도 이름이 같은 상품의 사진은 그대로 남아요.
+      </div>
+      <textarea id="bulkText" rows="9" style="width:100%" placeholder="# 지민&#10;곰돌이 키링 | 핑크 | 12,000원 | 1차&#10;머그컵 | | 18,000원 | 2차 | 2&#10;&#10;# 서연&#10;스티커 세트 | | 5,000원 | 1차 | | 없으면 패스"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        <button id="btnApply" class="primary">목록 반영</button>
+        <label class="btn">사진 여러 장 순서대로 넣기<input type="file" id="fileMulti" accept="image/*" multiple hidden></label>
+      </div>
+      <div class="help">사진 여러 장은 파일 이름 순서대로 사진 없는 상품에 차례로 들어가요.</div>
+    </details>
+
+    <div class="help" style="margin:0 4px">💡 사진 넣기: 사진 칸 클릭, 끌어다 놓기, 또는 상품을 선택한 뒤 <b>Ctrl+V</b> (캡처 붙여넣기). ✂ 버튼으로 필요한 부분만 잘라요.</div>
+    <div id="groups" style="display:flex;flex-direction:column;gap:14px"></div>
+    <button id="btnAddGroup" class="add">+ 그룹 추가</button>
+
+    <details class="panel">
+      <summary>하단 메모</summary>
+      <label>메모 제목<input data-s="notesTitle" placeholder="예: 체크할 것"></label>
+      <label>메모 (한 줄에 하나, 비우면 안 나와요)<textarea data-s="notes" rows="3"></textarea></label>
+      <label>맨 아래 작은 글씨 (사진 출처 등)<input data-s="credit"></label>
+    </details>
+  </section>
+
+  <section class="preview">
+    <div class="pv-head">미리보기 <small id="pvSize"></small></div>
+    <canvas id="pv" width="10" height="10"></canvas>
+  </section>
+</main>
+
+<input type="file" id="filePick" accept="image/*" hidden>
+
+<div id="cropModal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">사진 자르기<small>드래그해서 상품 부분만 골라요</small></div>
+    <canvas id="cropCv"></canvas>
+    <div class="modal-actions">
+      <button id="cropAuto">여백 자동 자르기</button>
+      <button id="cropFull">자르지 않기</button>
+      <span class="sp"></span>
+      <button id="cropCancel">취소</button>
+      <button id="cropOk" class="primary">적용</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const GROUP_COLORS = ['#f08cab','#f2a65a','#5bb8c9','#9d8ad8','#7cc47f','#6aa6e8','#e8746a','#9a9aa8'];
+const BADGE_COLORS = ['#4a9fcf','#e8456d','#4caf6e','#f0a030','#9d8ad8','#5c5361'];
+const BG_COLORS = ['#fdf3f6','#f2f7fc','#f4faef','#fff8ec','#f4f1fb','#ffffff'];
+const ACCENTS = ['#4a9fcf','#e8456d','#ef8a3c','#4caf6e','#8a6fd1','#3b3340'];
+const FT = '"Jua","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+const FB = '"Gowun Dodum","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+const L = {P:32, CW:210, G:14, SP:18, SB:3, SG:18, CP:10};
+const BOX = L.CW - L.CP * 2;
+
+const SAMPLE = `# 지민
+곰돌이 키링 | 핑크 | 12,000원 | 1차
+머그컵 | 큰 사이즈 | 18,000원 | 2차 | 2
+
+# 서연
+스티커 세트 | | 5,000원 | 1차 | | 없으면 패스
+에코백 | 아이보리 | 22,000원 | 2차`;
+
+const newItem = () => ({id:uid(), name:'', sub:'', price:'', badge:'', qty:'', note:'', img:'', crop:null});
+const defState = () => ({v:1, settings:{title:'쇼핑리스트', subtitle:'', right:'', cols:4, pack:true, showCount:true,
+  bg:BG_COLORS[0], accent:ACCENTS[0], notesTitle:'체크할 것', notes:'', credit:''},
+  groups:[{id:uid(), name:'그룹 1', color:GROUP_COLORS[0], items:[newItem()]}]});
+
+function normalize(s) {
+  const d = defState();
+  if (!s || !Array.isArray(s.groups)) return d;
+  s.settings = {...d.settings, ...(s.settings || {})};
+  s.settings.cols = Math.min(6, Math.max(2, +s.settings.cols || 4));
+  s.groups = s.groups.map((g, i) => ({id:g.id || uid(), name:g.name ?? '', color:/^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GROUP_COLORS[i % GROUP_COLORS.length],
+    items:(g.items || []).map(it => ({...newItem(), ...it, id:it.id || uid()}))}));
+  return s;
+}
+
+let state = defState();
+let selId = null;
+
+/* ---------- storage (IndexedDB, local only) ---------- */
+let dbP;
+function db() {
+  return dbP || (dbP = new Promise((res, rej) => {
+    const r = indexedDB.open('shoplist-maker', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+async function idbGet(k) { const d = await db(); return new Promise((res, rej) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbSet(k, v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+let saveT;
+function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => idbSet('state', state).catch(e => console.warn('save failed', e)), 400); }
+
+/* ---------- helpers ---------- */
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2200); }
+function mix(a, b, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const imgP = new Map();
+function ensureImg(src) { if (!src) return Promise.resolve(null); if (!imgP.has(src)) imgP.set(src, loadImg(src).catch(() => null)); return imgP.get(src); }
+
+async function fileToDataURL(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(url);
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.9);
+  } finally { URL.revokeObjectURL(url); }
+}
+const allItems = () => state.groups.flatMap(g => g.items);
+const findItem = id => allItems().find(it => it.id === id);
+function locate(el) {
+  const ge = el.closest('[data-g]'), ie = el.closest('[data-i]');
+  const g = ge && state.groups.find(x => x.id === ge.dataset.g);
+  const it = ie && g && g.items.find(x => x.id === ie.dataset.i);
+  return {g, it};
+}
+function move(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+
+async function setItemImage(it, file) {
+  if (!file || !file.type.startsWith('image/')) return toast('이미지 파일만 넣을 수 있어요');
+  try { it.img = await fileToDataURL(file); it.crop = null; } catch { return toast('이미지를 읽지 못했어요'); }
+  buildEditor(); schedule();
+}
+
+/* ---------- list text <-> state ---------- */
+function parseList(text) {
+  const groups = []; let g = null;
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.trim(); if (!line) continue;
+    let m = line.match(/^#+\s*(.*)$/) || line.match(/^\[(.*)\]$/);
+    if (m) { g = {name:m[1].trim(), items:[]}; groups.push(g); continue; }
+    line = line.replace(/^[-*•·]\s+/, '');
+    const f = (raw.includes('\t') ? raw.split('\t') : line.split('|')).map(s => s.trim());
+    if (!f[0] && f.every(s => !s)) continue;
+    if (!g) { g = {name:'', items:[]}; groups.push(g); }
+    g.items.push({name:f[0] || '', sub:f[1] || '', price:f[2] || '', badge:f[3] || '', qty:(f[4] || '').replace(/[^\d]/g, ''), note:f[5] || ''});
+  }
+  return groups;
+}
+function stateToText() {
+  return state.groups.map(g => ['# ' + g.name, ...g.items.map(it => {
+    const f = [it.name, it.sub, it.price, it.badge, it.qty, it.note].map(s => String(s || '').replace(/\|/g, '/'));
+    while (f.length > 1 && !f[f.length - 1]) f.pop();
+    return f.join(' | ');
+  })].join('\n')).join('\n\n');
+}
+function applyList(text) {
+  const parsed = parseList(text);
+  if (!parsed.length) return toast('목록이 비어 있어요');
+  const old = state.groups, used = new Set();
+  const pool = old.flatMap(g => g.items.map(it => ({gname:g.name, it})));
+  const take = (gname, name) => {
+    if (!name) return null;
+    const c = pool.find(o => !used.has(o.it.id) && o.gname === gname && o.it.name === name) || pool.find(o => !used.has(o.it.id) && o.it.name === name);
+    if (c) used.add(c.it.id);
+    return c ? c.it : null;
+  };
+  state.groups = parsed.map((pg, i) => {
+    const og = old.find(g => g.name === pg.name);
+    return {id:og ? og.id : uid(), name:pg.name, color:og ? og.color : GROUP_COLORS[i % GROUP_COLORS.length],
+      items:pg.items.map(pi => { const o = take(pg.name, pi.name); return {...newItem(), ...(o ? {id:o.id, img:o.img, crop:o.crop} : {}), ...pi}; })};
+  });
+  buildEditor(); schedule();
+  toast(`그룹 ${state.groups.length}개, 상품 ${allItems().length}개를 반영했어요`);
+}
+
+/* ---------- editor UI ---------- */
+function itemHTML(it, i, n) {
+  return `<div class="it${it.id === selId ? ' sel' : ''}" data-i="${it.id}">
+    <div class="thumb${it.img ? ' has' : ''}" data-act="pick" title="클릭해서 사진 선택 · 끌어다 놓기 · 선택 후 Ctrl+V">${it.img ? '<canvas width="144" height="144"></canvas>' : '+ 사진'}</div>
+    <div class="fields">
+      <div class="row"><input data-f="name" value="${esc(it.name)}" placeholder="상품명"><input class="w-price" data-f="price" value="${esc(it.price)}" placeholder="가격"></div>
+      <div class="row"><input data-f="sub" value="${esc(it.sub)}" placeholder="세부 (색상·종류)"><input class="w-badge" data-f="badge" value="${esc(it.badge)}" placeholder="배지 (1차)"><input class="w-qty" data-f="qty" value="${esc(it.qty)}" placeholder="수량" inputmode="numeric"></div>
+      <div class="row"><input data-f="note" value="${esc(it.note)}" placeholder="메모 (빨간 글씨)"></div>
+    </div>
+    <div class="ictl">
+      <button data-act="crop" title="사진 자르기"${it.img ? '' : ' disabled'}>✂</button>
+      <button data-act="iup" title="위로"${i ? '' : ' disabled'}>↑</button>
+      <button data-act="idown" title="아래로"${i < n - 1 ? '' : ' disabled'}>↓</button>
+      <button data-act="idel" title="상품 삭제">✕</button>
+    </div>
+  </div>`;
+}
+function buildEditor() {
+  const n = state.groups.length;
+  $('#groups').innerHTML = state.groups.map((g, gi) => `
+    <div class="grp" data-g="${g.id}" style="--gc:${g.color}">
+      <div class="grp-head">
+        <input class="gname" data-gf="name" value="${esc(g.name)}" placeholder="그룹 이름 (받는 사람·종류)">
+        <div class="swatches">${GROUP_COLORS.map(c => `<button class="sw${c === g.color ? ' on' : ''}" data-act="gcolor" data-c="${c}" style="background:${c}" title="그룹 색"></button>`).join('')}<input type="color" data-gcolor value="${g.color}" title="직접 고르기"></div>
+        <div class="ctl"><button data-act="gup" title="위로"${gi ? '' : ' disabled'}>↑</button><button data-act="gdown" title="아래로"${gi < n - 1 ? '' : ' disabled'}>↓</button><button data-act="gdel" title="그룹 삭제">✕</button></div>
+      </div>
+      <div class="items">${g.items.map((it, i) => itemHTML(it, i, g.items.length)).join('')}</div>
+      <button class="add small" data-act="iadd">+ 상품 추가</button>
+    </div>`).join('');
+  allItems().forEach(drawThumb);
+}
+async function drawThumb(it) {
+  if (!it.img) return;
+  const img = await ensureImg(it.img);
+  const cv = document.querySelector(`[data-i="${it.id}"] .thumb canvas`);
+  if (!img || !cv) return;
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+  drawImgFit(x, img, it.crop, 6, 6, cv.width - 12, cv.height - 12);
+}
+function swatches(el, key, colors) {
+  el.innerHTML = colors.map(c => `<button class="sw${state.settings[key] === c ? ' on' : ''}" data-ss="${key}" data-c="${c}" style="background:${c}"></button>`).join(' ');
+}
+function syncSettingsUI() {
+  document.querySelectorAll('[data-s]').forEach(el => {
+    const v = state.settings[el.dataset.s];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+  swatches($('#swBg'), 'bg', BG_COLORS); swatches($('#swAccent'), 'accent', ACCENTS);
+}
+function selectItem(id) {
+  selId = id;
+  document.querySelectorAll('.it').forEach(el => el.classList.toggle('sel', el.dataset.i === id));
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.s) {
+    const k = t.dataset.s;
+    state.settings[k] = t.type === 'checkbox' ? t.checked : k === 'cols' ? +t.value : t.value;
+    schedule(); return;
+  }
+  const {g, it} = locate(t);
+  if (t.dataset.f && it) { it[t.dataset.f] = t.dataset.f === 'qty' ? t.value.replace(/[^\d]/g, '') : t.value; schedule(); }
+  else if (t.dataset.gf && g) { g.name = t.value; schedule(); }
+  else if (t.hasAttribute('data-gcolor') && g) { g.color = t.value; t.closest('.grp').style.setProperty('--gc', g.color); schedule(); }
+});
+document.addEventListener('click', e => {
+  const ss = e.target.closest('[data-ss]');
+  if (ss) { state.settings[ss.dataset.ss] = ss.dataset.c; syncSettingsUI(); schedule(); }
+});
+$('#groups').addEventListener('focusin', e => { const {it} = locate(e.target); if (it) selectItem(it.id); });
+$('#groups').addEventListener('click', e => {
+  const {g, it} = locate(e.target);
+  if (it) selectItem(it.id);
+  const b = e.target.closest('[data-act]'); if (!b || !g) return;
+  const gi = state.groups.indexOf(g), ii = it ? g.items.indexOf(it) : -1;
+  switch (b.dataset.act) {
+    case 'pick': pickTarget = it.id; $('#filePick').value = ''; $('#filePick').click(); return;
+    case 'crop': openCrop(it); return;
+    case 'iup': move(g.items, ii, -1); break;
+    case 'idown': move(g.items, ii, 1); break;
+    case 'idel': if ((it.name || it.img) && !confirm(`'${it.name || '이 상품'}'을(를) 지울까요?`)) return; g.items.splice(ii, 1); break;
+    case 'iadd': { const ni = newItem(); g.items.push(ni); selId = ni.id; buildEditor(); schedule();
+      document.querySelector(`[data-i="${ni.id}"] input[data-f=name]`)?.focus(); return; }
+    case 'gcolor': g.color = b.dataset.c; break;
+    case 'gup': move(state.groups, gi, -1); break;
+    case 'gdown': move(state.groups, gi, 1); break;
+    case 'gdel': if (g.items.some(x => x.name || x.img) && !confirm(`'${g.name || '이 그룹'}' 그룹과 상품 ${g.items.length}개를 지울까요?`)) return; state.groups.splice(gi, 1); break;
+    default: return;
+  }
+  buildEditor(); schedule();
+});
+$('#groups').addEventListener('dragover', e => { const th = e.target.closest('.it'); if (!th) return; e.preventDefault(); th.querySelector('.thumb').classList.add('drag'); });
+$('#groups').addEventListener('dragleave', e => { const th = e.target.closest('.it'); if (th) th.querySelector('.thumb').classList.remove('drag'); });
+$('#groups').addEventListener('drop', e => {
+  const {it} = locate(e.target); if (!it) return;
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+  if (f) { selectItem(it.id); setItemImage(it, f); }
+});
+let pickTarget = null;
+$('#filePick').addEventListener('change', e => { const it = findItem(pickTarget); if (it && e.target.files[0]) setItemImage(it, e.target.files[0]); });
+document.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (!f) return;
+  e.preventDefault();
+  let it = findItem(selId) || allItems().find(x => !x.img);
+  if (!it) { if (!state.groups.length) state.groups.push({id:uid(), name:'', color:GROUP_COLORS[0], items:[]}); it = newItem(); state.groups[state.groups.length - 1].items.push(it); }
+  selId = it.id; setItemImage(it, f).then(() => toast(`'${it.name || '상품'}'에 사진을 붙여 넣었어요`));
+});
+$('#btnAddGroup').addEventListener('click', () => {
+  const g = {id:uid(), name:'', color:GROUP_COLORS[state.groups.length % GROUP_COLORS.length], items:[newItem()]};
+  state.groups.push(g); buildEditor(); schedule();
+  document.querySelector(`[data-g="${g.id}"] .gname`)?.focus();
+});
+$('#bulkPanel').addEventListener('toggle', e => { if (e.target.open) $('#bulkText').value = stateToText(); });
+$('#btnApply').addEventListener('click', () => applyList($('#bulkText').value));
+$('#fileMulti').addEventListener('change', async e => {
+  const files = [...e.target.files].filter(f => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
+  e.target.value = '';
+  let added = 0;
+  for (const f of files) {
+    let it = allItems().find(x => !x.img);
+    if (!it) { if (!state.groups.length) state.groups.push({id:uid(), name:'', color:GROUP_COLORS[0], items:[]}); it = newItem(); state.groups[state.groups.length - 1].items.push(it); }
+    try { it.img = await fileToDataURL(f); it.crop = null; added++; } catch {}
+  }
+  buildEditor(); schedule(); toast(`사진 ${added}장을 넣었어요`);
+});
+
+/* ---------- crop ---------- */
+let crop = null;
+async function openCrop(it) {
+  const img = await ensureImg(it.img); if (!img) return;
+  const cv = $('#cropCv');
+  const k = Math.min((Math.min(innerWidth * 0.96, 1040) - 40) / img.naturalWidth, (innerHeight * 0.96 - 130) / img.naturalHeight, 1);
+  cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+  crop = {it, img, sel:it.crop ? {...it.crop} : null, start:null};
+  $('#cropModal').hidden = false; drawCrop();
+}
+function drawCrop() {
+  const cv = $('#cropCv'), x = cv.getContext('2d'), {img, sel} = crop;
+  x.clearRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+  if (sel) {
+    const r = [sel.x * cv.width, sel.y * cv.height, sel.w * cv.width, sel.h * cv.height];
+    x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.rect(0, 0, cv.width, cv.height); x.rect(...r); x.fill('evenodd');
+    x.strokeStyle = '#fff'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(...r); x.setLineDash([]);
+  }
+}
+function cropPos(e) { const b = $('#cropCv').getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))]; }
+$('#cropCv').addEventListener('pointerdown', e => { e.currentTarget.setPointerCapture(e.pointerId); crop.start = cropPos(e); });
+$('#cropCv').addEventListener('pointermove', e => {
+  if (!crop?.start) return;
+  const [x0, y0] = crop.start, [x1, y1] = cropPos(e);
+  crop.sel = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)}; drawCrop();
+});
+$('#cropCv').addEventListener('pointerup', () => { if (!crop) return; crop.start = null; if (crop.sel && (crop.sel.w < 0.02 || crop.sel.h < 0.02)) crop.sel = null; drawCrop(); });
+function autoTrim(img, region) {
+  const R = region || {x:0, y:0, w:1, h:1};
+  const sw = img.naturalWidth * R.w, sh = img.naturalHeight * R.h;
+  const k = Math.min(1, 600 / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  x.drawImage(img, img.naturalWidth * R.x, img.naturalHeight * R.y, sw, sh, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+    const i = (yy * w + xx) * 4;
+    if (d[i] < 236 || d[i + 1] < 236 || d[i + 2] < 236) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+  }
+  if (x1 < 0) return region || null;
+  const m = 0.015;
+  const a0 = Math.max(0, x0 / w - m), b0 = Math.max(0, y0 / h - m), a1 = Math.min(1, (x1 + 1) / w + m), b1 = Math.min(1, (y1 + 1) / h + m);
+  return {x:R.x + a0 * R.w, y:R.y + b0 * R.h, w:(a1 - a0) * R.w, h:(b1 - b0) * R.h};
+}
+$('#cropAuto').addEventListener('click', () => { crop.sel = autoTrim(crop.img, crop.sel); drawCrop(); });
+$('#cropFull').addEventListener('click', () => { crop.sel = null; drawCrop(); });
+$('#cropCancel').addEventListener('click', () => { $('#cropModal').hidden = true; crop = null; });
+$('#cropOk').addEventListener('click', () => { crop.it.crop = crop.sel; $('#cropModal').hidden = true; drawThumb(crop.it); crop = null; schedule(); });
+
+/* ---------- canvas renderer ---------- */
+function rr(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function wrap(ctx, text, maxW, maxLines) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const tk of para.split(/(\s+)/)) {
+      if (!tk) continue;
+      if (ctx.measureText(line + tk).width <= maxW) { line += tk; continue; }
+      if (/^\s+$/.test(tk)) { out.push(line); line = ''; continue; }
+      if (line.trim()) out.push(line.trimEnd());
+      line = '';
+      for (const ch of tk) {
+        if (line && ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch;
+      }
+    }
+    if (line.trim()) out.push(line.trimEnd());
+  }
+  let lines = out.filter(l => l.trim());
+  if (maxLines && lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    let l = lines[maxLines - 1];
+    while (l && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1);
+    lines[maxLines - 1] = l + '…';
+  }
+  return lines;
+}
+function pill(ctx, text, x, y, o) {
+  const padX = o.padX ?? 11, h = o.h ?? 26;
+  ctx.font = o.font;
+  const w = ctx.measureText(text).width + padX * 2;
+  const px = o.align === 'right' ? x - w : x;
+  rr(ctx, px, y, w, h, h / 2); ctx.fillStyle = o.bg; ctx.fill();
+  ctx.fillStyle = o.fg || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, px + w / 2, y + h / 2 + 1);
+  return w;
+}
+function drawImgFit(ctx, img, c, x, y, w, h) {
+  const NW = img.naturalWidth, NH = img.naturalHeight;
+  let sx = 0, sy = 0, sw = NW, sh = NH;
+  if (c) { sx = c.x * NW; sy = c.y * NH; sw = Math.max(1, c.w * NW); sh = Math.max(1, c.h * NH); }
+  const k = Math.min(w / sw, h / sh), dw = sw * k, dh = sh * k;
+  ctx.drawImage(img, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function cardMetrics(ctx, it) {
+  const tw = L.CW - L.CP * 2;
+  ctx.font = `22px ${FT}`; const title = it.name ? wrap(ctx, it.name, tw, 3) : [];
+  ctx.font = `bold 14.5px ${FB}`; const sub = it.sub ? wrap(ctx, it.sub, tw, 3) : [];
+  ctx.font = `bold 14px ${FB}`; const note = it.note ? wrap(ctx, it.note, tw, 3) : [];
+  let h = L.CP + BOX + 10 + title.length * 26;
+  if (sub.length) h += 3 + sub.length * 19;
+  if (note.length) h += 4 + note.length * 18;
+  if (it.price) h += 8 + 28;
+  return {title, sub, note, h: h + 14};
+}
+function layout(ctx, st) {
+  const s = st.settings, cols = s.cols;
+  const FW = L.SB * 2 + L.SP * 2 + cols * L.CW + (cols - 1) * L.G, W = L.P * 2 + FW;
+  const hasRight = !!s.right.trim(), leftW = hasRight ? FW * 0.64 : FW;
+  ctx.font = `44px ${FT}`; const titleLines = s.title.trim() ? wrap(ctx, s.title.trim(), leftW, 3) : [];
+  ctx.font = `17px ${FB}`; const subLines = s.subtitle.trim() ? wrap(ctx, s.subtitle.trim(), leftW, 3) : [];
+  ctx.font = `19px ${FT}`; const rightLines = hasRight ? wrap(ctx, s.right.trim(), FW - leftW - 16, 5) : [];
+  const leftH = titleLines.length * 54 + (subLines.length ? 4 + subLines.length * 24 : 0);
+  const headerH = Math.max(leftH, rightLines.length * 27);
+
+  const badgeMap = new Map();
+  st.groups.forEach(g => g.items.forEach(it => { const b = it.badge.trim(); if (b && !badgeMap.has(b)) badgeMap.set(b, BADGE_COLORS[badgeMap.size % BADGE_COLORS.length]); }));
+
+  const secs = st.groups.map(g => {
+    const n = Math.max(1, Math.min(g.items.length, cols));
+    const cards = g.items.map(it => cardMetrics(ctx, it));
+    const rows = [];
+    for (let i = 0; i < cards.length; i += cols) rows.push(Math.max(...cards.slice(i, i + cols).map(c => c.h)));
+    let countText = '';
+    if (s.showCount && g.items.length) {
+      const q = it => Math.max(1, parseInt(it.qty, 10) || 1);
+      const per = new Map();
+      g.items.forEach(it => { const b = it.badge.trim(); if (b) per.set(b, (per.get(b) || 0) + q(it)); });
+      countText = `${g.items.reduce((a, it) => a + q(it), 0)}개` + (per.size ? ' · ' + [...per].map(([b, v]) => `${b} ${v}`).join(' / ') : '');
+    }
+    const hasHead = !!g.name.trim() || !!countText;
+    const h = L.SB * 2 + L.SP * 2 + (hasHead ? 54 : 0) + rows.reduce((a, b) => a + b, 0) + Math.max(0, rows.length - 1) * L.G;
+    return {g, w:s.pack ? L.SB * 2 + L.SP * 2 + n * L.CW + (n - 1) * L.G : FW, h, cards, rows, countText, hasHead};
+  });
+
+  const secRows = []; let cur = [], used = 0;
+  for (const sc of secs) {
+    if (cur.length && used + L.SG + sc.w > FW + 0.5) { secRows.push(cur); cur = []; used = 0; }
+    used += (cur.length ? L.SG : 0) + sc.w; cur.push(sc);
+  }
+  if (cur.length) secRows.push(cur);
+
+  let y = L.P + headerH + (headerH ? 20 : 0);
+  secRows.forEach((row, ri) => {
+    const rh = Math.max(...row.map(sc => sc.h)); let x = L.P;
+    row.forEach(sc => { sc.x = x; sc.y = y; sc.hh = rh; x += sc.w + L.SG; });
+    y += rh + (ri < secRows.length - 1 ? L.SG : 0);
+  });
+
+  let notes = null;
+  if (s.notes.trim()) {
+    ctx.font = `16px ${FB}`;
+    const lines = s.notes.split(/\r?\n/).filter(l => l.trim()).flatMap(l => wrap(ctx, '· ' + l.trim(), FW - 44));
+    const h = 16 + (s.notesTitle.trim() ? 32 : 0) + lines.length * 26 + 14;
+    y += 18; notes = {y, h, lines}; y += h;
+  }
+  let credit = null;
+  if (s.credit.trim()) { y += 10; credit = {y}; y += 18; }
+  return {W, H:y + L.P, FW, titleLines, subLines, rightLines, headerH, secs, badgeMap, notes, credit};
+}
+function drawCard(ctx, it, cm, x, y, h, light, img, badgeMap) {
+  rr(ctx, x, y, L.CW, h, 16); ctx.fillStyle = light; ctx.fill();
+  const bx = x + L.CP, by = y + L.CP;
+  ctx.save(); rr(ctx, bx, by, BOX, BOX, 12); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+  if (img) drawImgFit(ctx, img, it.crop, bx + 6, by + 6, BOX - 12, BOX - 12);
+  else { ctx.fillStyle = '#cfc6d2'; ctx.font = `15px ${FB}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('사진 없음', bx + BOX / 2, by + BOX / 2); }
+  ctx.restore();
+  const b = it.badge.trim();
+  if (b) pill(ctx, b, x + 4, y + 4, {font:`17px ${FT}`, bg:badgeMap.get(b)});
+  const q = parseInt(it.qty, 10);
+  if (q > 1) pill(ctx, '×' + q, x + L.CW - 4, y + 4, {font:`20px ${FT}`, bg:'#3b3340', h:28, align:'right'});
+  const mx = x + L.CW / 2; let ty = by + BOX + 10;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#3b3340'; ctx.font = `22px ${FT}`; cm.title.forEach(l => { ctx.fillText(l, mx, ty); ty += 26; });
+  if (cm.sub.length) { ty += 3; ctx.fillStyle = '#6b6170'; ctx.font = `bold 14.5px ${FB}`; cm.sub.forEach(l => { ctx.fillText(l, mx, ty); ty += 19; }); }
+  if (cm.note.length) { ty += 4; ctx.fillStyle = '#c0395f'; ctx.font = `bold 14px ${FB}`; cm.note.forEach(l => { ctx.fillText(l, mx, ty); ty += 18; }); }
+  if (it.price) { ctx.fillStyle = '#3b3340'; ctx.font = `24px ${FT}`; ctx.fillText(it.price, mx, y + h - 14 - 28); }
+}
+function draw(ctx, st, lay, imgs) {
+  const s = st.settings;
+  ctx.fillStyle = s.bg; ctx.fillRect(0, 0, lay.W, lay.H);
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.fillStyle = s.accent; ctx.font = `44px ${FT}`;
+  lay.titleLines.forEach((l, i) => ctx.fillText(l, L.P, L.P + 4 + i * 54));
+  if (lay.subLines.length) {
+    ctx.fillStyle = '#8a7f8f'; ctx.font = `17px ${FB}`;
+    const y0 = L.P + lay.titleLines.length * 54 + 4;
+    lay.subLines.forEach((l, i) => ctx.fillText(l, L.P, y0 + i * 24));
+  }
+  if (lay.rightLines.length) {
+    ctx.textAlign = 'right'; ctx.fillStyle = s.accent; ctx.font = `19px ${FT}`;
+    const y0 = L.P + lay.headerH - lay.rightLines.length * 27;
+    lay.rightLines.forEach((l, i) => ctx.fillText(l, lay.W - L.P, y0 + i * 27 + 3));
+  }
+  for (const sc of lay.secs) {
+    const {g} = sc, x0 = sc.x + L.SB + L.SP;
+    rr(ctx, sc.x + 1.5, sc.y + 1.5, sc.w - 3, sc.hh - 3, 22); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = g.color; ctx.stroke();
+    let cy = sc.y + L.SB + L.SP;
+    if (sc.hasHead) {
+      let hx = x0;
+      if (g.name.trim()) hx += pill(ctx, g.name.trim(), hx, cy, {font:`28px ${FT}`, bg:g.color, padX:18, h:42}) + 12;
+      if (sc.countText) { ctx.font = `17px ${FB}`; ctx.fillStyle = '#8a7f8f'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(sc.countText, hx, cy + 22); }
+      cy += 54;
+    }
+    const light = mix(g.color, '#ffffff', 0.88), cols = s.cols;
+    let rowY = cy;
+    sc.rows.forEach((rh, r) => {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c; if (i >= g.items.length) break;
+        drawCard(ctx, g.items[i], sc.cards[i], x0 + c * (L.CW + L.G), rowY, rh, light, imgs.get(g.items[i].id), lay.badgeMap);
+      }
+      rowY += rh + L.G;
+    });
+  }
+  if (lay.notes) {
+    const n = lay.notes;
+    rr(ctx, L.P + 1, n.y + 1, lay.FW - 2, n.h - 2, 18); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.setLineDash([7, 6]); ctx.lineWidth = 2; ctx.strokeStyle = '#cbbccb'; ctx.stroke(); ctx.setLineDash([]);
+    let ty = n.y + 16; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    if (s.notesTitle.trim()) { ctx.fillStyle = s.accent; ctx.font = `20px ${FT}`; ctx.fillText('✔ ' + s.notesTitle.trim(), L.P + 22, ty); ty += 32; }
+    ctx.fillStyle = '#3b3340'; ctx.font = `16px ${FB}`;
+    n.lines.forEach(l => { ctx.fillText(l, L.P + 22, ty); ty += 26; });
+  }
+  if (lay.credit) { ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = '#a39aa8'; ctx.font = `13px ${FB}`; ctx.fillText(s.credit.trim(), lay.W - L.P, lay.credit.y); }
+}
+async function fontsReady(st) {
+  const s = st.settings;
+  const text = [s.title, s.subtitle, s.right, s.notesTitle, s.notes, s.credit, '사진 없음개·×✔0123456789',
+    ...st.groups.flatMap(g => [g.name, ...g.items.flatMap(it => [it.name, it.sub, it.price, it.badge, it.note])])].join('');
+  try { await Promise.all([document.fonts.load(`22px Jua`, text), document.fonts.load(`16px "Gowun Dodum"`, text)]); } catch {}
+}
+async function renderTo(canvas, scale, isCurrent = () => true) {
+  const st = state;
+  await fontsReady(st);
+  const imgs = new Map();
+  await Promise.all(st.groups.flatMap(g => g.items).map(async it => imgs.set(it.id, await ensureImg(it.img))));
+  if (!isCurrent()) return null;
+  const ctx = canvas.getContext('2d');
+  const lay = layout(ctx, st);
+  const S = Math.min(scale, 16000 / lay.H, 16000 / lay.W);
+  canvas.width = Math.round(lay.W * S); canvas.height = Math.round(lay.H * S);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  draw(ctx, st, lay, imgs);
+  return {W:canvas.width, H:canvas.height};
+}
+let rTimer, rToken = 0;
+function schedule() { clearTimeout(rTimer); rTimer = setTimeout(renderPreview, 120); saveSoon(); }
+async function renderPreview() {
+  const t = ++rToken;
+  const r = await renderTo($('#pv'), Math.min(2, window.devicePixelRatio || 1), () => t === rToken);
+  if (r) { const k = 2 / Math.min(2, window.devicePixelRatio || 1); $('#pvSize').textContent = `저장 크기 ${Math.round(r.W * k)} × ${Math.round(r.H * k)}px`; }
+}
+async function exportBlob() {
+  const c = document.createElement('canvas');
+  await renderTo(c, 2);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const fileBase = () => (state.settings.title.trim() || '쇼핑리스트').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
+
+/* ---------- top actions ---------- */
+$('#btnPng').addEventListener('click', async () => { const b = await exportBlob(); download(b, fileBase() + '.png'); toast('PNG로 저장했어요'); });
+$('#btnCopy').addEventListener('click', async () => {
+  if (!navigator.clipboard || !window.ClipboardItem) return toast('이 브라우저는 이미지 복사를 지원하지 않아요. PNG로 저장해 주세요');
+  try { await navigator.clipboard.write([new ClipboardItem({'image/png':exportBlob()})]); toast('이미지를 복사했어요. 카톡 등에 붙여 넣으세요'); }
+  catch { toast('복사에 실패했어요. PNG로 저장해 주세요'); }
+});
+$('#btnExport').addEventListener('click', () => {
+  download(new Blob([JSON.stringify(state)], {type:'application/json'}), fileBase() + '.json');
+  toast('작업 파일을 저장했어요 (사진 포함)');
+});
+$('#fileImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { state = normalize(JSON.parse(await f.text())); selId = null; syncSettingsUI(); buildEditor(); schedule(); toast('작업 파일을 열었어요'); }
+  catch { toast('작업 파일을 읽지 못했어요'); }
+});
+const hasContent = () => allItems().some(it => it.name || it.img);
+$('#btnSample').addEventListener('click', () => {
+  if (hasContent() && !confirm('지금 작업 대신 예시를 불러올까요? (지금 작업은 지워져요)')) return;
+  state = defState(); state.settings.title = '예시 쇼핑리스트'; state.settings.right = '성수 팝업스토어\n12/20 ~ 1/10';
+  syncSettingsUI(); applyList(SAMPLE);
+});
+$('#btnReset').addEventListener('click', () => {
+  if (hasContent() && !confirm('지금 작업을 지우고 새로 만들까요?')) return;
+  state = defState(); selId = null; syncSettingsUI(); buildEditor(); schedule();
+});
+
+/* ---------- start ---------- */
+(async () => {
+  try { const saved = await idbGet('state'); if (saved) state = normalize(saved); } catch {}
+  syncSettingsUI(); buildEditor(); renderPreview();
+  if (document.fonts) { document.fonts.addEventListener('loadingdone', () => { clearTimeout(rTimer); rTimer = setTimeout(renderPreview, 120); }); }
+  window.addEventListener('load', () => renderPreview());
+})();
+</script>
+</body>
+</html>
